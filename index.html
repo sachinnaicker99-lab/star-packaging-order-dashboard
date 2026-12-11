@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star Packaging orders</title>
+<meta name="claude:search" content="An order tracking app for a packaging manufacturer. Each order moves through its own screen for every process: payment, artwork and proof, production, quality check, dispatch and dispatched, with a board showing every order at a glance. Staff send clients WhatsApp or email updates, and clients place orders and track them by order number. Includes a management dashboard of late orders and time spent in each process.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--red:#e3121b;--redd:#b30c13;--bg:light-dark(#f4f4f5,#121213);--card:light-dark(#fff,#1d1d1f);--ink:light-dark(#18181a,#ededee);--mute:light-dark(#62646a,#a2a4aa);--line:light-dark(#e3e3e6,#2e2e31);--soft:light-dark(#fdecec,#3a1517);--amb:light-dark(#9a5b00,#f0b351);--ambs:light-dark(#fff3dc,#3a2a10);--ok:light-dark(#1d6b3a,#6fd08f);--oks:light-dark(#e3f4e8,#15301f);--head:'Barlow Condensed','Arial Narrow',sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--head);line-height:1.05;margin:0;font-weight:800}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn{min-height:44px;border:0;border-radius:8px;padding:10px 18px;background:var(--red);color:#fff;font-family:var(--head);font-weight:700;font-size:18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center;line-height:1.1}
+.btn:hover{background:var(--redd)}.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn.ghost:hover{border-color:var(--ink)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--bg);border:1px solid var(--line)}
+.late{background:var(--soft);color:var(--red);border-color:transparent}.soon{background:var(--ambs);color:var(--amb);border-color:transparent}.good{background:var(--oks);color:var(--ok);border-color:transparent}
+.note{font-size:13px;color:var(--mute)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#111;color:#fff;position:sticky;top:0;z-index:20}
+header .wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding-block:10px}
+header img{height:34px;width:auto}
+nav{display:flex;gap:4px;overflow-x:auto;margin-left:auto}
+nav a{flex:none;color:#cfcfd2;text-decoration:none;padding:10px 14px;border-radius:8px;font-family:var(--head);font-weight:700;font-size:18px;white-space:nowrap;min-height:44px;display:flex;align-items:center}
+nav a.on{background:var(--red);color:#fff}nav a:hover{color:#fff}
+nav small{font-family:Barlow;font-weight:500;font-size:12px;opacity:.75;margin-left:6px}
+#sync{font-size:13px;color:#9a9ca1}
+.procs{background:#1c1c1e;border-top:1px solid #2a2a2d}
+.procs .wrap{display:flex;gap:2px;overflow-x:auto;padding-block:0;flex-wrap:nowrap}
+.procs a{flex:none;color:#bdbdc1;text-decoration:none;padding:12px 14px;font-weight:600;font-size:15px;border-bottom:3px solid transparent;display:flex;align-items:center;gap:8px;min-height:46px}
+.procs a b{background:#333;color:#fff;border-radius:99px;padding:0 8px;font-size:13px;min-width:24px;text-align:center}
+.procs a.on{color:#fff;border-bottom-color:var(--red)}.procs a.on b{background:var(--red)}
+.procs a.arrow{padding-inline:0;color:#55565b;pointer-events:none}
+@media(max-width:760px){header{position:static}nav{margin-left:0;width:100%}nav small{display:none}}
+</style>
+<header><div class="wrap">
+<img src="logo-white.png" alt="Star Packaging">
+<span id="sync">Connecting…</span>
+<nav>
+<a href="#board" data-v="staff">Orders<small>staff</small></a>
+<a href="#dashboard" data-v="dashboard">Dashboard<small>management</small></a>
+<a href="#order" data-v="order">Place an order<small>client</small></a>
+<a href="#track" data-v="track">Track order<small>client</small></a>
+</nav>
+</div>
+<div class="procs" id="procs"><div class="wrap" id="ptabs"></div></div>
+</header>
+
+<style>
+.view{padding-block:24px 60px}
+.top{display:flex;align-items:end;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.top h1{font-size:clamp(32px,5vw,46px);font-style:italic;text-transform:uppercase}
+.top .grow{flex:1}
+.top p{margin:6px 0 0}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.bar input{max-width:300px}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;cursor:pointer;white-space:nowrap;min-height:40px;font-weight:600;font-size:14px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:30px;text-align:center;color:var(--mute)}
+/* board */
+.board{display:grid;grid-template-columns:repeat(6,minmax(188px,1fr));gap:10px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x proximity}
+.col{background:light-dark(#eaeaec,#19191b);border-radius:12px;padding:10px;display:grid;gap:8px;align-content:start;scroll-snap-align:start}
+.col h2{font-size:20px;display:flex;justify-content:space-between;align-items:center;padding:4px 4px 2px;cursor:pointer}
+.col h2 span{font-family:Barlow;font-size:13px;font-weight:700;background:var(--card);border-radius:99px;padding:1px 9px}
+.col h2:hover{color:var(--red)}
+.card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:9px;padding:10px;cursor:pointer;display:grid;gap:4px}
+.card:hover{border-color:var(--mute)}.card.isl{border-left-color:var(--red)}.card.iss{border-left-color:#e8a23a}
+.card b{font-family:var(--head);font-size:19px;line-height:1}.card .c{font-size:14px;font-weight:600}.card .m{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.col .none{font-size:13px;color:var(--mute);padding:6px}
+/* process list */
+.q{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:112px minmax(0,1.2fr) minmax(0,1.4fr) 180px 120px 230px;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
+.row:hover{border-color:var(--mute)}.row.isl{border-left-color:var(--red)}.row.iss{border-left-color:#e8a23a}
+.row .no{font-family:var(--head);font-weight:800;font-size:20px;white-space:nowrap}
+.row .cl b{display:block}.row .cl span,.row .it{font-size:14px;color:var(--mute)}
+.row .it{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .st{display:grid;gap:3px}
+.row .act{display:grid;gap:6px}
+.row .btn{font-size:16px;padding:8px 10px;min-height:42px}
+@media(max-width:1020px){.row{grid-template-columns:auto minmax(0,1fr) auto}.row .it{grid-column:1/-1;order:5}.row .st{grid-column:1/3;order:6}.row .du{grid-column:3;grid-row:1}.row .act{grid-column:1/-1;order:7}}
+.phead{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:#111;color:#fff;border-radius:14px;padding:18px 20px;margin-bottom:14px}
+.phead .n{font-family:var(--head);font-weight:800;font-size:56px;line-height:1;color:var(--red)}
+.phead h1{font-size:clamp(30px,5vw,44px);font-style:italic;text-transform:uppercase;color:#fff}
+.phead p{margin:4px 0 0;color:#c4c4c8;font-size:15px}
+.phead .grow{flex:1}
+.phead .from{font-size:14px;color:#c4c4c8;text-align:right}
+@media(max-width:700px){.phead .from{flex-basis:100%;text-align:left}.phead .n{font-size:44px}}
+</style>
+<main id="v-staff" class="view wrap hide">
+<div id="boardTop" class="top"><div class="grow"><h1>All orders</h1><p class="note">Every open order, in the process it's in now. Click a process name to open its screen, or an order to see its full journey.</p></div><button class="btn" id="newStaff">+ New order</button></div>
+<div id="procTop"></div>
+<div class="bar"><input id="qs" type="search" placeholder="Search order no., client, product" aria-label="Search orders"></div>
+<div id="list"></div>
+</main>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.kpi b{display:block;font-family:var(--head);font-size:46px;line-height:1}.kpi span{font-size:14px;color:var(--mute)}
+.kpi.hot{background:var(--red);color:#fff;border-color:var(--red)}.kpi.hot span{color:#ffd9db}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.panel h2{font-size:24px;margin-bottom:4px}
+.panel>.note{margin:0 0 10px}
+.sb{display:grid;grid-template-columns:130px minmax(0,1fr) 64px;gap:10px;align-items:center;margin:7px 0;font-size:14px}
+.sb i{display:block;height:20px;background:var(--ink);border-radius:4px;min-width:3px}.sb i.r{background:var(--red)}
+.sb em{font-style:normal;font-weight:700;text-align:right}
+.lst{display:grid;gap:6px}.lst div{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:8px;background:var(--bg);cursor:pointer;flex-wrap:wrap}
+.lst b{font-family:var(--head);font-size:18px}
+</style>
+<main id="v-dashboard" class="view wrap hide">
+<div class="top"><h1 id="dh">Dashboard</h1></div>
+<div class="kpis" id="kpis"></div>
+<div class="cols">
+<div class="panel"><h2>Open orders in each process</h2><p class="note">Red marks the process holding the most orders.</p><div id="stbars"></div>
+<h2 style="margin-top:22px">Average time in each process</h2><p class="note">From orders that have moved on from that process.</p><div id="times"></div></div>
+<div class="panel"><h2>Late and due within 2 days</h2><p class="note">Click an order to open it.</p><div class="lst" id="urgent"></div></div>
+</div>
+</main>
+
+<style>
+.ord{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.ord{grid-template-columns:minmax(0,1fr)}}
+.cats{display:flex;gap:6px;overflow-x:auto;margin:10px 0}
+.prods{display:grid;gap:6px;max-height:560px;overflow-y:auto;padding-right:4px}
+@media(max-width:900px){.prods{max-height:none}}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) 92px 104px;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;background:var(--bg)}
+.pr.has{background:var(--soft)}
+.pr b{font-weight:600;display:block}.pr span{font-size:13px;color:var(--mute)}.pr .pz{text-align:right;font-weight:600}
+.pr input{text-align:center;padding:6px}
+.f{display:grid;gap:10px}.f label{font-size:14px;font-weight:600;display:grid;gap:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:520px){.two{grid-template-columns:1fr}}
+.seg{display:flex;gap:6px}.seg label{flex:1;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px;cursor:pointer;font-weight:600}
+.seg input{width:auto;min-height:0}
+.chk{display:flex!important;align-items:center;gap:10px;font-weight:600}.chk input{width:22px;height:22px;min-height:0}
+.sum{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:4px}
+.sum div{display:flex;justify-content:space-between;font-size:15px;gap:10px}.sum .tot{font-family:var(--head);font-size:26px;font-weight:800}
+.done{text-align:center;padding:40px 20px}
+.big{font-family:var(--head);font-weight:800;font-size:clamp(44px,9vw,76px);color:var(--red);letter-spacing:1px;margin:6px 0}
+</style>
+<main id="v-order" class="view wrap hide">
+<div class="top"><div class="grow"><h1 id="oh">Place an order</h1><p class="note" id="osub">No account needed. You'll get an order number to track your order.</p></div><button class="btn ghost hide" id="backQ">← Back to orders</button></div>
+<div id="oform"></div>
+</main>
+
+<style>
+.trk{max-width:760px;margin:0 auto}
+.find{background:#111;color:#fff;border-radius:16px;padding:28px;display:grid;gap:12px}
+.find h1{font-size:clamp(34px,6vw,52px);font-style:italic;text-transform:uppercase}
+.find form{display:flex;gap:10px;flex-wrap:wrap}.find input{flex:1;min-width:200px;font-size:20px;text-transform:uppercase;letter-spacing:1px;background:#fff;color:#111;border:0}
+.find p{margin:0;color:#c9c9cc}
+.res{margin-top:18px}
+.cur{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:8px}
+.cur h2{font-size:clamp(30px,5vw,42px)}
+.steps{list-style:none;padding:0;margin:14px 0 0;display:grid}
+.steps li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:start;padding-bottom:16px;position:relative}
+.steps li::before{content:"";position:absolute;left:14px;top:26px;bottom:0;width:2px;background:var(--line)}.steps li:last-child::before{display:none}
+.steps li.d::before{background:var(--red)}
+.steps i{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;font-style:normal;font-size:15px;font-weight:700;position:relative;z-index:1}
+.steps li.d i{background:var(--red);border-color:var(--red);color:#fff}
+.steps li.c i{border-color:var(--red);box-shadow:0 0 0 5px var(--soft)}
+.steps li.c b{color:var(--red)}
+.steps b{display:block;padding-top:3px}.steps small{display:block;color:var(--mute);font-size:13px}.steps span{font-size:13px;color:var(--mute);padding-top:5px;text-align:right}
+.its{margin:14px 0 0;padding:0;list-style:none;font-size:15px}.its li{padding:6px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+</style>
+<main id="v-track" class="view wrap hide"><div class="trk">
+<div class="find"><h1>Track your order</h1><p>Enter the order number from your confirmation, WhatsApp or email.</p>
+<form id="tf"><input id="tn" placeholder="e.g. SP-4K7QM" autocomplete="off" aria-label="Order number"><button class="btn">Track</button></form></div>
+<div class="res" id="tres"></div>
+<p class="note" style="text-align:center;margin-top:18px">Questions? Call 033 417 2698 or WhatsApp us on the same number.</p>
+</div></main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;justify-content:flex-end}
+.dr{background:var(--bg);width:min(640px,100%);height:100%;overflow-y:auto;padding:20px;display:grid;gap:14px;align-content:start}
+.dr .hd{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.dr h2{font-size:34px}
+.x{background:var(--card);border:1px solid var(--line);border-radius:8px;width:44px;height:44px;font-size:22px;cursor:pointer}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px}
+.box h3{font-size:20px}
+.kv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 10px;font-size:15px;margin:0}.kv dt{color:var(--mute)}.kv dd{margin:0;overflow-wrap:anywhere}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.msg{background:var(--bg);border-radius:8px;padding:12px;font-size:15px;white-space:pre-wrap}
+.gate{background:var(--ambs);color:var(--amb);border-radius:8px;padding:10px 12px;font-size:14px;font-weight:600}
+.jr{list-style:none;margin:0;padding:0;display:grid}
+.jr li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:center;font-size:15px}
+.jr li:first-child{border-top:0}
+.jr i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);margin-left:4px}
+.jr li.d i{background:var(--red);border-color:var(--red)}.jr li.c i{border-color:var(--red);box-shadow:0 0 0 4px var(--soft)}.jr li.c b{color:var(--red)}
+.jr span{font-size:13px;color:var(--mute);text-align:right}
+.hist{list-style:none;margin:0;padding:0;font-size:14px}.hist li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);flex-wrap:wrap}.hist span{color:var(--mute)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:10px;z-index:60;font-weight:600;max-width:92vw}
+</style>
+<div class="ov hide" id="ov"><div class="dr" id="dr" role="dialog" aria-modal="true" aria-label="Order details"></div></div>
+<div class="toast hide" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const pdate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const diff=s=>Math.round((pdate(s)-pdate(today()))/864e5);
+const addWork=n=>{const d=new Date();while(n>0){d.setDate(d.getDate()+1);if(d.getDay()%6)n--}return ymd(d)};
+const nice=s=>pdate(s).toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short'});
+const stamp=t=>new Date(t).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const dur=ms=>{const h=Math.max(0,Math.round(ms/36e5));if(h<1)return 'under 1h';if(h<24)return h+'h';const d=Math.floor(h/24),r=h%24;return d+'d'+(r?' '+r+'h':'')};
+const R=n=>'R '+Number(n).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+const CATS={paper:'Paper',plastic:'Plastic',foam:'Polystyrene',foil:'Foil',retail:'Retail'};
+const P=[["paper","Kraft Paper Bags",145],["paper","Branded Paper Bags",320],["paper","Greaseproof Paper",98],["paper","Baking Parchment",115],["paper","Butcher Wrap",210],["paper","Corrugated Food Boxes",265],["paper","Paper Cups",185],["paper","Paper Cup Lids",120],["paper","Paper Straws",75],["paper","Paper Plates",95],
+["plastic","Zip Lock Bags",88],["plastic","Vacuum-Seal Bags",230],["plastic","Heavy-Duty Bags",175],["plastic","Carrier Bags",160],["plastic","Cold Drink Cups & Lids",205],["plastic","Portion Cups",70],["plastic","Clear Deli Containers",240],["plastic","Microwave-Safe Tubs",255],["plastic","Cling Wrap",135],["plastic","Stretch Film",190],
+["foam","Meat Trays",110],["foam","Produce Trays",105],["foam","Absorbent Foam Trays",150],["foam","Single Clamshells",125],["foam","Compartment Clamshells",140],["foam","Family-Size Foam Boxes",165],["foam","Foam Cups",90],["foam","Foam Cup Lids",60],["foam","Foam Plates",85],["foam","Foam Bowls",95],
+["foil","Rectangular Foil Trays",180],["foil","Round Foil Containers",170],["foil","Deep-Dish Foil Trays",215],["foil","Foil Container Lids",80],["foil","Aluminium Foil Rolls",125],["foil","Heavy-Duty Foil",160],["foil","Pre-Cut Foil Sheets",145],["foil","Foil Sandwich Wrap",130],["foil","Insulated Foil Pouches",225],["foil","Foil-Lined Paper Bags",195],
+["retail","Washing Powder",89],["retail","Dishwashing Gel",45],["retail","Mops & Brooms",75],["retail","Cleaning Cloths",38],["retail","Rubber & Disposable Gloves",65],["retail","Tomato & BBQ Sauce",55],["retail","Brown & White Vinegar",32],["retail","Tinned Foods",28],["retail","Water & Cordials",42],["retail","Toilet Paper",99]];
+const price=name=>(P.find(p=>p[1]===name)||[0,0,0])[2];
+
+/* processes = screens an order moves through; stages = where it sits inside a process */
+const PROC=[{k:'payment',n:'Payment',d:'Orders waiting for payment. Nothing goes into production until payment is received.'},
+{k:'artwork',n:'Artwork & proof',d:'Printed and branded orders: prepare the proof, send it, and wait for the client to approve it.'},
+{k:'production',n:'Production',d:'Orders being made on the floor. Send each one to quality check when it comes off the line.'},
+{k:'quality',n:'Quality check',d:'Check each order. Passed orders go to dispatch; failed ones go back to production.'},
+{k:'dispatch',n:'Dispatch',d:'Packed orders waiting to leave on the truck or be collected.'},
+{k:'dispatched',n:'Dispatched',d:'Finished orders that have left on the truck or been collected.'}];
+const PN=Object.fromEntries(PROC.map(p=>[p.k,p.n]));
+const ST={pay:{p:'payment',n:'Awaiting payment',t:'We have your order. Production starts as soon as your payment reflects.'},
+art:{p:'artwork',n:'Preparing proof',t:'Payment received, thank you. We are preparing an artwork proof for you.'},
+proof:{p:'artwork',n:'Proof sent, waiting for approval',t:'Please check the proof we sent you and reply to approve it.'},
+prod:{p:'production',n:'In production',t:'Your order is being made.'},
+qc:{p:'quality',n:'Quality check',t:'Your order is being checked before it leaves.'},
+ready:{p:'dispatch',n:'Ready'},
+done:{p:'dispatched',n:'Dispatched'}};
+const sn=(o,k)=>k==='ready'?(o.method==='delivery'?'Packed, ready for dispatch':'Packed, ready for collection'):k==='done'?(o.method==='delivery'?'Dispatched':'Collected'):ST[k].n;
+const st=(o,k)=>k==='ready'?(o.method==='delivery'?'Your order is packed and booked on our next delivery run.':'Your order is packed and ready to collect at 82 Pine Street, Greytown.'):k==='done'?(o.method==='delivery'?'Your order has left our premises and is on its way to you.':'Your order has been collected. Thank you!'):ST[k].t;
+const pname=(o,p)=>p==='dispatched'&&o.method!=='delivery'?'Collected':PN[p];
+/* actions: what each stage's buttons do */
+const ACT={pay:o=>[{l:'Payment received → '+(o.branded?'Artwork':'Production'),to:o.branded?'art':'prod'}],
+art:()=>[{l:'Proof sent to client',to:'proof'}],
+proof:()=>[{l:'Proof approved → Production',to:'prod'},{l:'Client wants changes',to:'art',g:1}],
+prod:()=>[{l:'Done → Quality check',to:'qc'}],
+qc:()=>[{l:'Passed → Dispatch',to:'ready'},{l:'Failed → back to Production',to:'prod',g:1}],
+ready:o=>[{l:o.method==='delivery'?'Mark as dispatched':'Mark as collected',to:'done'}],
+done:()=>[]};
+const procsFor=o=>PROC.map(p=>p.k).filter(k=>k!=='artwork'||o.branded);
+
+/* older saved orders used different stage names: convert them */
+const OLD={paid:o=>o.branded?'art':'prod',proofok:()=>'prod',out:()=>'done'};
+function norm(raw){const o=structuredClone(raw);const m=k=>ST[k]?k:OLD[k]?OLD[k](o):'pay';o.stage=m(o.stage);
+const h=[];(o.hist||[]).forEach(e=>{const s=m(e.s);if(!h.length||h[h.length-1].s!==s)h.push({...e,s})});o.hist=h;
+if(o.notified){const n={};Object.entries(o.notified).forEach(([k,v])=>n[m(k)]=v);o.notified=n}return o}
+
+const total=o=>o.items.reduce((s,i)=>s+price(i.p)*i.q,0);
+const flag=o=>{if(o.stage==='done')return['good',pname(o,'dispatched')];const d=diff(o.due);return d<0?['late',-d+' day'+(d<-1?'s':'')+' late']:d===0?['soon','Due today']:d<=2?['soon','Due in '+d+' day'+(d>1?'s':'')]:['','Due '+nice(o.due)]};
+const itemsTxt=o=>o.items.map(i=>i.q+'× '+i.p).join(', ');
+/* when each process was entered and left, from the history */
+function journey(o){const out=[];(o.hist||[]).forEach(e=>{const p=ST[e.s].p;const last=out[out.length-1];if(!last||last.p!==p){if(last)last.out=e.at;out.push({p,in:e.at})}});return out}
+const enteredNow=o=>{const j=journey(o);return j.length?j[j.length-1].in:o.created};
+
+let db=null,orders=[],ready=false,view='board',staffMode=false,openId=null;
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.add('hide'),2600)};
+
+/* ---------- routing ---------- */
+const STAFF=['board',...PROC.map(p=>p.k)];
+function go(){view=(location.hash||'#board').slice(1);if(![...STAFF,'dashboard','order','track'].includes(view))view='board';
+const sec=STAFF.includes(view)?'staff':view;
+document.querySelectorAll('main.view').forEach(m=>m.classList.toggle('hide',m.id!=='v-'+sec));
+document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===sec));
+$('#procs').classList.toggle('hide',sec!=='staff');
+if(view==='order'&&!staffMode)renderForm(false);
+if(view!=='order')staffMode=false;
+render()}
+addEventListener('hashchange',go);
+
+/* ---------- staff: board + process screens ---------- */
+function renderTabs(){const c=k=>orders.filter(o=>ST[o.stage].p===k).length;
+$('#ptabs').innerHTML=`<a href="#board" class="${view==='board'?'on':''}">All orders <b>${orders.filter(o=>o.stage!=='done').length}</b></a>`+
+PROC.map((p,i)=>`${i?'<a class="arrow" aria-hidden="true">›</a>':''}<a href="#${p.k}" class="${view===p.k?'on':''}">${p.n} <b>${c(p.k)}</b></a>`).join('')}
+const match=o=>{const q=$('#qs').value.trim().toLowerCase();return !q||(o.id+' '+o.client.name+' '+(o.client.company||'')+' '+itemsTxt(o)).toLowerCase().includes(q)};
+const cls=o=>{const c=flag(o)[0];return c==='late'?'isl':c==='soon'?'iss':''};
+function renderStaff(){renderTabs();const board=view==='board';
+$('#boardTop').classList.toggle('hide',!board);
+if(!ready){$('#procTop').innerHTML='';$('#list').innerHTML='<div class="empty">Loading orders…</div>';return}
+if(board){$('#procTop').innerHTML='';
+$('#list').innerHTML=`<div class="board">${PROC.map(p=>{let os=orders.filter(o=>ST[o.stage].p===p.k&&match(o));
+os=p.k==='dispatched'?os.sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,8):os.sort((a,b)=>a.due.localeCompare(b.due));
+return `<div class="col"><h2 data-go="${p.k}" title="Open the ${esc(p.n)} screen">${esc(p.n)} <span>${orders.filter(o=>ST[o.stage].p===p.k).length}</span></h2>${os.map(o=>{const [c,t]=flag(o);
+return `<div class="card ${cls(o)}" data-o="${esc(o.id)}" tabindex="0"><b>${esc(o.id)}</b><span class="c">${esc(o.client.company||o.client.name)}</span><span class="note">${esc(sn(o,o.stage))}</span><span class="m"><span class="pill ${c}">${esc(t)}</span>${o.branded?'<span class="pill">Branded</span>':''}</span></div>`}).join('')||'<div class="none">No orders here.</div>'}${p.k==='dispatched'&&orders.filter(o=>o.stage==='done').length>8?'<div class="none">Showing the latest 8.</div>':''}</div>`}).join('')}</div>`;return}
+const p=PROC.find(x=>x.k===view),i=PROC.indexOf(p),all=orders.filter(o=>ST[o.stage].p===p.k);
+const list=all.filter(match).sort(p.k==='dispatched'?(a,b)=>(b.updated||0)-(a.updated||0):(a,b)=>a.due.localeCompare(b.due));
+const late=all.filter(o=>flag(o)[0]==='late').length;
+$('#procTop').innerHTML=`<div class="phead"><div class="n">${all.length}</div><div class="grow"><h1>${esc(p.n)}</h1><p>${esc(p.d)}</p></div><div class="from">${i?'Comes from '+esc(PROC[i-1].n):'Start of every order'}${i<PROC.length-1?'<br>Goes to '+esc(PROC[i+1].n):''}${late?`<br><b style="color:#ff6b70">${late} late</b>`:''}</div></div>`;
+$('#list').innerHTML=list.length?`<div class="q">${list.map(o=>{const [c,t]=flag(o);
+return `<div class="row ${cls(o)}" data-o="${esc(o.id)}" tabindex="0">
+<div class="no">${esc(o.id)}</div>
+<div class="cl"><b>${esc(o.client.company||o.client.name)}</b><span>${esc(o.client.company?o.client.name:o.client.phone)}${o.branded?' · Branded':''} · ${o.method==='delivery'?'Delivery':'Collection'}</span></div>
+<div class="it">${esc(itemsTxt(o))}</div>
+<div class="st"><span class="pill">${esc(sn(o,o.stage))}</span><span class="note">${o.stage==='done'?esc(stamp(enteredNow(o))):'In '+esc(p.n.toLowerCase())+' for '+esc(dur(Date.now()-enteredNow(o)))}</span></div>
+<div class="du"><span class="pill ${c}">${esc(t)}</span></div>
+<div class="act">${ACT[o.stage](o).map((a,j)=>`<button class="btn ${a.g?'ghost':''}" data-mv="${esc(o.id)}" data-to="${a.to}">${esc(a.l)}</button>`).join('')}</div></div>`}).join('')}</div>`
+:`<div class="empty">${all.length?'No orders match your search.':'No orders in '+esc(p.n.toLowerCase())+' right now.'}</div>`}
+$('#qs').addEventListener('input',render);
+$('#list').addEventListener('click',e=>{const m=e.target.closest('[data-mv]');if(m){e.stopPropagation();move(m.dataset.mv,m.dataset.to);return}
+const g=e.target.closest('[data-go]');if(g){location.hash='#'+g.dataset.go;return}
+const r=e.target.closest('[data-o]');if(r)openO(r.dataset.o)});
+$('#list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.o)openO(e.target.dataset.o)});
+
+/* ---------- saving + moving ---------- */
+async function save(o){o.updated=Date.now();const i=orders.findIndex(x=>x.id===o.id);if(i<0)orders.push(o);else orders[i]=o;render();
+if(!db){toast('Not saved: sign in to claude.ai to save orders');return false}
+try{await db.doc('orders/'+o.id).set(JSON.parse(JSON.stringify(o)));return true}catch(err){toast(err&&err.code==='invalid_argument'?'You have view-only access, so changes are not saved':'Could not save, try again');return false}}
+async function move(id,to,undo){const o=structuredClone(orders.find(x=>x.id===id));if(!o)return;const from=ST[o.stage].p;
+o.stage=to;o.hist=[...(o.hist||[]),{s:to,at:Date.now(),by:undo?'Undo':PN[from]}];await save(o);
+const tp=ST[to].p;toast(tp!==from?`${o.id} sent to ${pname(o,tp)}`:`${o.id}: ${sn(o,to)}`);openO(id,true)}
+
+/* ---------- order drawer ---------- */
+const waNum=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('0'))d='27'+d.slice(1);return d};
+const msgFor=o=>`Hi ${o.client.name.split(' ')[0]}, an update on your Star Packaging order ${o.id}:\n\n${sn(o,o.stage)}. ${st(o,o.stage)}${o.stage==='pay'?`\nAmount due: ${R(total(o))} (incl. VAT). Please use ${o.id} as your payment reference.`:''}${o.stage!=='done'?`\nExpected by: ${nice(o.due)}`:''}\n\nTrack it any time at starpackaging.co.za/track with your order number.\nStar Packaging · 033 417 2698`;
+function openO(id,justMoved,refresh){openId=id;const o=orders.find(x=>x.id===id);if(!o)return;const [c,t]=flag(o);
+const m=msgFor(o),notified=(o.notified||{})[o.stage],j=journey(o),cur=ST[o.stage].p,ps=procsFor(o),ci=ps.indexOf(cur);
+const prev=(o.hist||[]).length>1?o.hist[o.hist.length-2].s:null;
+$('#dr').innerHTML=`<div class="hd"><h2>${esc(o.id)}</h2><button class="x" id="dx" aria-label="Close">×</button></div>
+<div class="box"><div class="acts"><span class="pill">${esc(pname(o,cur))}: ${esc(sn(o,o.stage))}</span><span class="pill ${c}">${esc(t)}</span>${o.branded?'<span class="pill">Branded / printed</span>':''}</div>
+${o.stage==='pay'?'<div class="gate">Payment must be received before this order can go into production.</div>':''}
+<div class="acts">${ACT[o.stage](o).map(a=>`<button class="btn ${a.g?'ghost':''}" data-dmv="${a.to}">${esc(a.l)}</button>`).join('')||'<span class="note">This order has finished its journey.</span>'}
+${prev?`<button class="btn ghost" id="dback">Undo: back to ${esc(sn(o,prev))}</button>`:''}</div></div>
+<div class="box"><h3>Journey through each process</h3><ul class="jr">${ps.map((p,i)=>{const seg=[...j].reverse().find(s=>s.p===p);const done=o.stage==='done'||i<ci;
+return `<li class="${done&&i!==ci?'d':i===ci?(o.stage==='done'?'d':'c'):''}"><i></i><b>${esc(pname(o,p))}</b><span>${seg?(p==='dispatched'?esc(stamp(seg.in)):i===ci?'Here for '+esc(dur(Date.now()-seg.in)):esc(dur((seg.out||Date.now())-seg.in))):''}</span></li>`}).join('')}</ul></div>
+<div class="box"><h3>Tell the client${justMoved?' about this update':''}</h3><div class="msg">${esc(m)}</div>
+<div class="acts"><a class="btn" id="dwa" href="https://wa.me/${waNum(o.client.phone)}?text=${encodeURIComponent(m)}" target="_blank" rel="noopener">WhatsApp ${esc(o.client.phone)}</a>
+${o.client.email?`<a class="btn ghost" id="dem" href="mailto:${esc(o.client.email)}?subject=${encodeURIComponent('Your order '+o.id+': '+sn(o,o.stage))}&body=${encodeURIComponent(m)}">Email</a>`:''}
+<button class="btn ghost" id="dcp">Copy message</button></div>
+<span class="note">${notified?'Client was told about this step '+esc(stamp(notified)):'Client not told about this step yet.'}</span></div>
+<div class="box"><h3>Order</h3><dl class="kv"><dt>Client</dt><dd>${esc(o.client.name)}${o.client.company?', '+esc(o.client.company):''}</dd><dt>Phone</dt><dd>${esc(o.client.phone)}</dd>${o.client.email?`<dt>Email</dt><dd>${esc(o.client.email)}</dd>`:''}
+<dt>${o.method==='delivery'?'Deliver to':'Collection'}</dt><dd>${o.method==='delivery'?esc(o.address||'–'):'Client collects at Greytown'}</dd><dt>Came in by</dt><dd>${esc(o.src||'Website')}</dd>${o.artNote?`<dt>Artwork</dt><dd>${esc(o.artNote)}</dd>`:''}</dl>
+<ul class="its">${o.items.map(i=>`<li><span>${esc(i.q)} × ${esc(i.p)}</span><span>${R(price(i.p)*i.q)}</span></li>`).join('')}<li><b>Total incl. VAT</b><b>${R(total(o))}</b></li></ul>
+<label class="f" style="font-size:14px;font-weight:600">Promised date<input type="date" id="ddue" value="${esc(o.due)}"></label>
+<label class="f" style="font-size:14px;font-weight:600">Internal notes (staff only)<textarea id="dnote" rows="2">${esc(o.notes||'')}</textarea></label></div>
+<div class="box"><h3>Every step</h3><ul class="hist">${[...(o.hist||[])].reverse().map(h=>`<li><b>${esc(sn(o,h.s))}</b><span>${esc(stamp(h.at))}${h.by?' · '+esc(h.by):''}</span></li>`).join('')}</ul></div>`;
+$('#ov').classList.remove('hide');if(!refresh)$('#dx').focus();
+const mark=async()=>{const x=structuredClone(orders.find(q=>q.id===id));x.notified={...(x.notified||{}),[x.stage]:Date.now()};await save(x);openO(id,false,true)};
+$('#dwa').onclick=()=>setTimeout(mark,300);if($('#dem'))$('#dem').onclick=()=>setTimeout(mark,300);
+$('#dcp').onclick=async()=>{try{await navigator.clipboard.writeText(m);toast('Message copied');mark()}catch(e){toast('Copy blocked: select the text instead')}};
+document.querySelectorAll('[data-dmv]').forEach(b=>b.onclick=()=>move(id,b.dataset.dmv));
+if($('#dback'))$('#dback').onclick=()=>move(id,prev,true);
+$('#ddue').onchange=async e=>{if(!e.target.value)return;const x=structuredClone(orders.find(q=>q.id===id));x.due=e.target.value;await save(x);openO(id,false,true)};
+$('#dnote').onchange=async e=>{const x=structuredClone(orders.find(q=>q.id===id));x.notes=e.target.value;await save(x)}}
+const closeO=()=>{openId=null;$('#ov').classList.add('hide')};
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.id==='dx')closeO()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&openId)closeO()});
+
+/* ---------- order form ---------- */
+let cart={},fcat='all';
+function renderForm(staff){staffMode=staff;cart={};fcat='all';
+$('#oh').textContent=staff?'New order':'Place an order';
+$('#osub').textContent=staff?'Capture an order that came in by phone, WhatsApp, email or at the counter. It starts in Payment.':"No account needed. You'll get an order number to track your order.";
+$('#backQ').classList.toggle('hide',!staff);
+$('#oform').innerHTML=`<form class="ord" id="of"><div class="panel"><h2 style="font-size:26px">Products</h2>
+<input id="ps" type="search" placeholder="Search 50 products" aria-label="Search products">
+<div class="cats" id="pc"></div><div class="prods" id="pl"></div><p class="note" style="margin:8px 0 0">Prices per pack, incl. VAT. Sample prices for this prototype.</p></div>
+<div class="panel f"><h2 style="font-size:26px">Details</h2>
+<div class="two"><label>Your name *<input name="name" required></label><label>Company<input name="company"></label></div>
+<div class="two"><label>Cell / WhatsApp *<input name="phone" type="tel" required placeholder="082 123 4567"></label><label>Email<input name="email" type="email"></label></div>
+<div class="seg" role="radiogroup" aria-label="Delivery or collection"><label><input type="radio" name="method" value="delivery" checked> Deliver to me</label><label><input type="radio" name="method" value="collection"> I'll collect</label></div>
+<label id="addrL">Delivery address *<textarea name="address" rows="2"></textarea></label>
+<label class="chk"><input type="checkbox" name="branded"> Printed with my logo / branding</label>
+<label id="artL" class="hide">Artwork notes<textarea name="artNote" rows="2" placeholder="e.g. Logo attached in email, 2 colours, red and black"></textarea></label>
+${staff?`<div class="two"><label>Came in by<select name="src"><option>Phone</option><option>WhatsApp</option><option>Email</option><option>Walk-in</option></select></label><label>Promised date<input type="date" name="due"></label></div>`:''}
+<div class="sum" id="fs"></div>
+<button class="btn" id="fsub">${staff?'Create order':'Place order'}</button>
+${staff?'':"<p class=\"note\" style=\"margin:0\">Payment is needed before production starts. We'll send banking details with your order number.</p>"}
+</div></form>`;
+const f=$('#of');
+const upd=()=>{const del=f.method.value==='delivery',br=f.branded.checked;$('#addrL').classList.toggle('hide',!del);f.address.required=del;$('#artL').classList.toggle('hide',!br);
+if(staff&&!f.due.dataset.touched)f.due.value=addWork(br?14:3);renderSum()};
+f.addEventListener('change',e=>{if(e.target.name==='due')e.target.dataset.touched=1;upd()});
+$('#ps').addEventListener('input',renderProds);
+$('#pc').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){fcat=b.dataset.c;renderProds()}});
+$('#pl').addEventListener('input',e=>{const n=e.target.dataset.p;if(n==null)return;const v=Math.max(0,parseInt(e.target.value)||0);if(v)cart[n]=v;else delete cart[n];e.target.closest('.pr').classList.toggle('has',!!v);renderSum()});
+f.addEventListener('submit',submit);upd();renderProds()}
+function renderProds(){const q=($('#ps').value||'').toLowerCase();
+$('#pc').innerHTML=[['all','All'],...Object.entries(CATS)].map(([k,n])=>`<button type="button" class="chip ${fcat===k?'on':''}" data-c="${k}">${n}</button>`).join('');
+$('#pl').innerHTML=P.filter(p=>(fcat==='all'||p[0]===fcat)&&p[1].toLowerCase().includes(q)).map(p=>`<div class="pr ${cart[p[1]]?'has':''}"><div><b>${esc(p[1])}</b><span>${CATS[p[0]]}</span></div><div class="pz">${R(p[2])}</div><input type="number" min="0" inputmode="numeric" value="${cart[p[1]]||''}" placeholder="0" data-p="${esc(p[1])}" aria-label="Packs of ${esc(p[1])}"></div>`).join('')||'<p class="note">No products match.</p>'}
+function renderSum(){const its=Object.entries(cart),t=its.reduce((s,[p,q])=>s+price(p)*q,0);
+$('#fs').innerHTML=its.length?its.map(([p,q])=>`<div><span>${q} × ${esc(p)}</span><span>${R(price(p)*q)}</span></div>`).join('')+`<div class="tot"><span>Total</span><span>${R(t)}</span></div>`:'<span class="note">No products added yet.</span>'}
+const ABC='ACDEFGHJKMNPQRTUVWXY3479';
+const newId=()=>{let id;do{id='SP-'+Array.from({length:5},()=>ABC[Math.floor(Math.random()*ABC.length)]).join('')}while(orders.some(o=>o.id===id));return id};
+async function submit(e){e.preventDefault();const f=e.target;if(!Object.keys(cart).length){toast('Add at least one product');return}
+const br=f.branded.checked,now=Date.now(),staff=staffMode;
+const o={id:newId(),client:{name:f.name.value.trim(),company:f.company.value.trim(),phone:f.phone.value.trim(),email:f.email.value.trim()},
+items:Object.entries(cart).map(([p,q])=>({p,q})),branded:br,artNote:br?f.artNote.value.trim():'',method:f.method.value,address:f.method.value==='delivery'?f.address.value.trim():'',
+src:staff?f.src.value:'Website',due:staff&&f.due.value?f.due.value:addWork(br?14:3),stage:'pay',hist:[{s:'pay',at:now,by:staff?'Office':'Client (website)'}],created:now,notes:''};
+$('#fsub').disabled=true;const ok=await save(o);$('#fsub').disabled=false;
+if(staff){staffMode=false;location.hash='#payment';openO(o.id,true);return}
+$('#oform').innerHTML=`<div class="panel done"><p class="note" style="font-size:16px;margin:0">Thank you, ${esc(o.client.name.split(' ')[0])}. Your order number is</p><div class="big">${esc(o.id)}</div>
+<p style="max-width:520px;margin:0 auto 6px">Total due: <b>${R(total(o))}</b>. Please pay by EFT using <b>${esc(o.id)}</b> as your reference. We'll WhatsApp you our banking details and start production once payment reflects.</p>
+<p class="note">Expected by ${esc(nice(o.due))}${br?' (after you approve your artwork proof)':''}.${ok?'':' This order was not saved.'}</p>
+<div class="acts" style="justify-content:center;margin-top:14px"><a class="btn" href="#track" id="gotr">Track this order</a><button class="btn ghost" id="again">Place another order</button></div></div>`;
+$('#gotr').onclick=()=>{$('#tn').value=o.id;setTimeout(track,0)};$('#again').onclick=()=>renderForm(false)}
+$('#newStaff').onclick=()=>{renderForm(true);location.hash='#order'};
+$('#backQ').onclick=()=>{staffMode=false;location.hash='#board'};
+
+/* ---------- client tracking ---------- */
+function track(){const v=$('#tn').value.trim().toUpperCase().replace(/^SP-?/,'SP-');if(!v)return;
+const o=orders.find(x=>x.id===v);
+if(!o){$('#tres').innerHTML=`<div class="cur"><h2>${ready?'Order not found':'Still loading…'}</h2><p class="note">${ready?'Check the number and try again. It looks like SP- followed by 5 letters and numbers.':'Try again in a moment.'}</p></div>`;return}
+const ps=procsFor(o),cur=ST[o.stage].p,ci=ps.indexOf(cur),j=journey(o),[c]=flag(o);
+$('#tres').innerHTML=`<div class="cur"><span class="note">Order ${esc(o.id)} · ${esc(o.client.company||o.client.name.split(' ')[0])}</span><h2>${esc(sn(o,o.stage))}</h2><p class="note" style="margin:0;font-size:15px">${esc(st(o,o.stage))}</p>
+${o.stage!=='done'?`<div><span class="pill ${c==='late'?'soon':c}">Expected by ${esc(nice(o.due))}</span></div>`:''}
+<ol class="steps">${ps.map((p,i)=>{const seg=[...j].reverse().find(s=>s.p===p),d=i<ci||o.stage==='done';
+return `<li class="${d?'d':i===ci?'c':''}"><i>${d?'✓':i+1}</i><div><b>${esc(pname(o,p))}</b>${i===ci&&o.stage!=='done'?`<small>${esc(sn(o,o.stage))}</small>`:''}</div><span>${seg&&i<=ci?esc(stamp(seg.in)):''}</span></li>`}).join('')}</ol>
+<ul class="its">${o.items.map(i=>`<li><span>${esc(i.p)}</span><span>${esc(i.q)} packs</span></li>`).join('')}</ul></div>`}
+$('#tf').addEventListener('submit',e=>{e.preventDefault();track()});
+
+/* ---------- dashboard ---------- */
+function renderDash(){const open=orders.filter(o=>o.stage!=='done'),late=open.filter(o=>diff(o.due)<0),soon=open.filter(o=>{const d=diff(o.due);return d>=0&&d<=2});
+const mo=today().slice(0,7),doneM=orders.filter(o=>o.stage==='done'&&ymd(new Date(o.updated||0)).slice(0,7)===mo);
+const unpaid=open.filter(o=>o.stage==='pay').reduce((s,o)=>s+total(o),0);
+$('#dh').textContent=!ready?'Dashboard':late.length?late.length+(late.length>1?' orders are':' order is')+' late':'Everything is on time';
+$('#kpis').innerHTML=[[open.length,'Open orders'],[late.length,'Late',late.length?'hot':''],[soon.length,'Due within 2 days'],[doneM.length,'Dispatched or collected this month']].map(([n,l,h])=>`<div class="kpi ${h||''}"><b>${n}</b><span>${l}</span></div>`).join('');
+const ks=PROC.filter(p=>p.k!=='dispatched'),cnt=k=>open.filter(o=>ST[o.stage].p===k).length,mx=Math.max(1,...ks.map(p=>cnt(p.k)));
+$('#stbars').innerHTML=ks.map(p=>`<div class="sb"><span>${esc(p.n)}</span><i class="${cnt(p.k)===mx&&mx>1?'r':''}" style="width:${cnt(p.k)/mx*100}%"></i><em>${cnt(p.k)}</em></div>`).join('')+`<p class="note">${R(unpaid)} waiting for payment.</p>`;
+const tot={},n={};orders.forEach(o=>journey(o).forEach(s=>{if(s.out&&s.p!=='dispatched'){tot[s.p]=(tot[s.p]||0)+(s.out-s.in);n[s.p]=(n[s.p]||0)+1}}));
+const avg=Object.fromEntries(ks.map(p=>[p.k,n[p.k]?tot[p.k]/n[p.k]:0])),am=Math.max(1,...Object.values(avg));
+$('#times').innerHTML=ks.map(p=>`<div class="sb"><span>${esc(p.n)}</span><i class="${avg[p.k]===am?'r':''}" style="width:${avg[p.k]/am*100}%"></i><em>${n[p.k]?esc(dur(avg[p.k])):'–'}</em></div>`).join('');
+const u=[...late,...soon].sort((a,b)=>a.due.localeCompare(b.due));
+$('#urgent').innerHTML=u.length?u.map(o=>{const [c,t]=flag(o);return `<div data-o="${esc(o.id)}" tabindex="0"><span><b>${esc(o.id)}</b> ${esc(o.client.company||o.client.name)}<br><span class="note">${esc(PN[ST[o.stage].p]===sn(o,o.stage)||sn(o,o.stage)==='In production'?'In '+PN[ST[o.stage].p]:PN[ST[o.stage].p]+': '+sn(o,o.stage))}</span></span><span class="pill ${c}">${esc(t)}</span></div>`}).join(''):'<p class="note">Nothing late or due soon.</p>'}
+$('#urgent').addEventListener('click',e=>{const r=e.target.closest('[data-o]');if(r)openO(r.dataset.o)});
+
+function render(){if(STAFF.includes(view))renderStaff();if(view==='dashboard')renderDash();
+if(openId&&!$('#ov').classList.contains('hide')&&!['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))openO(openId,false,true)}
+go();
+
+/* ---------- data: saved in this browser (GitHub Pages version) ---------- */
+const KEY='sp-orders-v1';
+const SEED=[{"id":"SP-4K7QM","client":{"name":"Thandi Mkhize","company":"Mkhize Butchery","phone":"082 551 3390","email":"thandi@mkhizebutchery.co.za"},"items":[{"p":"Meat Trays","q":40},{"p":"Absorbent Foam Trays","q":20},{"p":"Butcher Wrap","q":6}],"branded":false,"artNote":"","method":"delivery","address":"14 Church St, Greytown","src":"Phone","due":"2026-12-10","stage":"prod","hist":[{"s":"pay","at":1796454000000,"by":"Sales / office"},{"s":"paid","at":1796630400000,"by":"Sales / office"},{"s":"prod","at":1796806800000,"by":"Production"}],"created":1796454000000,"updated":1796806800000,"notes":""},{"id":"SP-9TXRC","client":{"name":"Johan van Wyk","company":"Greytown Bakery","phone":"083 412 7781","email":"orders@greytownbakery.co.za"},"items":[{"p":"Branded Paper Bags","q":60},{"p":"Greaseproof Paper","q":10}],"branded":true,"artNote":"Logo sent by email, 2 colours","method":"delivery","address":"3 Voortrekker St, Greytown","src":"Email","due":"2026-12-15","stage":"proof","hist":[{"s":"pay","at":1796194800000,"by":"Sales / office"},{"s":"paid","at":1796392800000,"by":"Sales / office"},{"s":"art","at":1796590800000,"by":"Sales / office"},{"s":"proof","at":1796788800000,"by":"Sales / office"}],"created":1796194800000,"updated":1796788800000,"notes":"","notified":{"proof":1796789400000}},{"id":"SP-A3HND","client":{"name":"Sipho Ndlovu","company":"Ndlovu Fresh Produce","phone":"072 908 1146","email":""},"items":[{"p":"Produce Trays","q":80},{"p":"Stretch Film","q":12}],"branded":false,"artNote":"","method":"collection","address":"","src":"WhatsApp","due":"2026-12-11","stage":"ready","hist":[{"s":"pay","at":1796626800000,"by":"Sales / office"},{"s":"paid","at":1796699520000,"by":"Sales / office"},{"s":"prod","at":1796772240000,"by":"Production"},{"s":"qc","at":1796844960000,"by":"Production"},{"s":"ready","at":1796917680000,"by":"Production"}],"created":1796626800000,"updated":1796917680000,"notes":"","notified":{"ready":1796918280000}},{"id":"SP-PW7EK","client":{"name":"Ayesha Moosa","company":"Moosa Takeaways","phone":"061 220 4415","email":"ayesha.moosa@gmail.com"},"items":[{"p":"Compartment Clamshells","q":50},{"p":"Foam Cups","q":30},{"p":"Foam Cup Lids","q":30}],"branded":false,"artNote":"","method":"delivery","address":"27 Main Rd, Kranskop","src":"Website","due":"2026-12-13","stage":"pay","hist":[{"s":"pay","at":1796886000000,"by":"Client (website)"}],"created":1796886000000,"updated":1796886000000,"notes":""},{"id":"SP-M4CUJ","client":{"name":"Pieter Botha","company":"Botha Farm Stall","phone":"082 774 0092","email":"pieter@bothafarmstall.co.za"},"items":[{"p":"Kraft Paper Bags","q":30},{"p":"Carrier Bags","q":25}],"branded":false,"artNote":"","method":"delivery","address":"R33, Greytown","src":"Phone","due":"2026-12-11","stage":"out","hist":[{"s":"pay","at":1796540400000,"by":"Sales / office"},{"s":"paid","at":1796616000000,"by":"Sales / office"},{"s":"prod","at":1796691600000,"by":"Production"},{"s":"qc","at":1796767200000,"by":"Production"},{"s":"ready","at":1796842800000,"by":"Production"},{"s":"out","at":1796918400000,"by":"Dispatch"}],"created":1796540400000,"updated":1796918400000,"notes":"","notified":{"out":1796919000000}},{"id":"SP-R9YDF","client":{"name":"Nomsa Dlamini","company":"Spice Route Kitchen","phone":"079 330 6621","email":"nomsa@spiceroute.co.za"},"items":[{"p":"Rectangular Foil Trays","q":40},{"p":"Foil Container Lids","q":40},{"p":"Insulated Foil Pouches","q":10}],"branded":false,"artNote":"","method":"delivery","address":"8 Bell St, Greytown","src":"WhatsApp","due":"2026-12-12","stage":"qc","hist":[{"s":"pay","at":1796540400000,"by":"Sales / office"},{"s":"paid","at":1796652000000,"by":"Sales / office"},{"s":"prod","at":1796763600000,"by":"Production"},{"s":"qc","at":1796875200000,"by":"Production"}],"created":1796540400000,"updated":1796875200000,"notes":""},{"id":"SP-HX3TA","client":{"name":"Rajen Pillay","company":"Pillay Wholesalers","phone":"084 667 2213","email":"rajen@pillaywholesale.co.za"},"items":[{"p":"Toilet Paper","q":40},{"p":"Washing Powder","q":25},{"p":"Dishwashing Gel","q":30}],"branded":false,"artNote":"","method":"delivery","address":"45 Market Sq, Greytown","src":"Email","due":"2026-12-10","stage":"paid","hist":[{"s":"pay","at":1796713200000,"by":"Sales / office"},{"s":"paid","at":1796846400000,"by":"Sales / office"}],"created":1796713200000,"updated":1796846400000,"notes":""},{"id":"SP-K7UVE","client":{"name":"Lindiwe Zulu","company":"Zulu Catering","phone":"073 115 8840","email":"lindiwe@zulucatering.co.za"},"items":[{"p":"Paper Cups","q":30},{"p":"Paper Cup Lids","q":30},{"p":"Paper Plates","q":20}],"branded":true,"artNote":"Logo sent by email, 2 colours","method":"collection","address":"","src":"Phone","due":"2026-12-21","stage":"art","hist":[{"s":"pay","at":1796799600000,"by":"Sales / office"},{"s":"paid","at":1796860800000,"by":"Sales / office"},{"s":"art","at":1796922000000,"by":"Sales / office"}],"created":1796799600000,"updated":1796922000000,"notes":""},{"id":"SP-DN4WQ","client":{"name":"Mark Stevens","company":"Stevens Meat Co.","phone":"082 903 5571","email":"mark@stevensmeat.co.za"},"items":[{"p":"Vacuum-Seal Bags","q":35},{"p":"Heavy-Duty Bags","q":15}],"branded":false,"artNote":"","method":"delivery","address":"2 Industrial Rd, Pietermaritzburg","src":"Website","due":"2026-12-09","stage":"pay","hist":[{"s":"pay","at":1796626800000,"by":"Client (website)"}],"created":1796626800000,"updated":1796626800000,"notes":""},{"id":"SP-YC9PH","client":{"name":"Busi Khumalo","company":"","phone":"076 448 1203","email":"busi.k@gmail.com"},"items":[{"p":"Family-Size Foam Boxes","q":20},{"p":"Foam Plates","q":20}],"branded":false,"artNote":"","method":"collection","address":"","src":"Walk-in","due":"2026-12-13","stage":"prod","hist":[{"s":"pay","at":1796799600000,"by":"Sales / office"},{"s":"paid","at":1796860800000,"by":"Sales / office"},{"s":"prod","at":1796922000000,"by":"Production"}],"created":1796799600000,"updated":1796922000000,"notes":""},{"id":"SP-T3FMR","client":{"name":"Hennie Jacobs","company":"Jacobs Deli","phone":"083 229 4470","email":"hennie@jacobsdeli.co.za"},"items":[{"p":"Clear Deli Containers","q":30},{"p":"Portion Cups","q":40}],"branded":true,"artNote":"Logo sent by email, 2 colours","method":"delivery","address":"11 Durban Rd, Greytown","src":"Email","due":"2026-12-12","stage":"proofok","hist":[{"s":"pay","at":1795935600000,"by":"Sales / office"},{"s":"paid","at":1796146560000,"by":"Sales / office"},{"s":"art","at":1796357520000,"by":"Sales / office"},{"s":"proof","at":1796568480000,"by":"Sales / office"},{"s":"proofok","at":1796779440000,"by":"Sales / office"}],"created":1795935600000,"updated":1796779440000,"notes":""},{"id":"SP-W7KAX","client":{"name":"Zanele Ngcobo","company":"Umvoti Spar","phone":"082 116 9932","email":"zanele@umvotispar.co.za"},"items":[{"p":"Carrier Bags","q":100},{"p":"Cling Wrap","q":20}],"branded":false,"artNote":"","method":"delivery","address":"Umvoti Mall, Greytown","src":"Phone","due":"2026-12-08","stage":"done","hist":[{"s":"pay","at":1796281200000,"by":"Sales / office"},{"s":"paid","at":1796395680000,"by":"Sales / office"},{"s":"prod","at":1796510160000,"by":"Production"},{"s":"qc","at":1796624640000,"by":"Production"},{"s":"ready","at":1796739120000,"by":"Production"},{"s":"out","at":1796853600000,"by":"Dispatch"},{"s":"done","at":1796968080000,"by":"Dispatch"}],"created":1796281200000,"updated":1796968080000,"notes":"","pod":"S. Mabaso"},{"id":"SP-CQ4HJ","client":{"name":"David Naidoo","company":"Naidoo Supermarket","phone":"081 552 7748","email":"david@naidoosuper.co.za"},"items":[{"p":"Zip Lock Bags","q":40},{"p":"Aluminium Foil Rolls","q":25}],"branded":false,"artNote":"","method":"collection","address":"","src":"WhatsApp","due":"2026-12-09","stage":"done","hist":[{"s":"pay","at":1796454000000,"by":"Sales / office"},{"s":"paid","at":1796556096000,"by":"Sales / office"},{"s":"prod","at":1796658192000,"by":"Production"},{"s":"qc","at":1796760288000,"by":"Production"},{"s":"ready","at":1796862384000,"by":"Production"},{"s":"done","at":1796964480000,"by":"Dispatch"}],"created":1796454000000,"updated":1796964480000,"notes":""},{"id":"SP-UE3RN","client":{"name":"Precious Mthembu","company":"Mthembu Events","phone":"072 664 0185","email":"precious@mthembuevents.co.za"},"items":[{"p":"Paper Straws","q":20},{"p":"Cold Drink Cups & Lids","q":25}],"branded":false,"artNote":"","method":"delivery","address":"5 Hope St, Greytown","src":"Website","due":"2026-12-14","stage":"pay","hist":[{"s":"pay","at":1796972400000,"by":"Client (website)"}],"created":1796972400000,"updated":1796972400000,"notes":""}];
+function seedNow(){/* move the sample dates so they sit around today */
+const base=new Date(2026,11,11).getTime(),t=new Date();const shift=new Date(t.getFullYear(),t.getMonth(),t.getDate()).getTime()-base;const sd=Math.round(shift/864e5);
+const mv=d=>{const x=pdate(d);x.setDate(x.getDate()+sd);return ymd(x)};
+return SEED.map(o=>{const c=structuredClone(o);c.due=mv(c.due);c.created+=shift;c.updated+=shift;c.hist=c.hist.map(h=>({...h,at:h.at+shift}));if(c.notified)for(const k in c.notified)c.notified[k]+=shift;return c})}
+function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}const d=seedNow();store(d);return d}
+function store(list){try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){}}
+let local=load();
+db={doc:path=>({set:async o=>{const id=path.split('/')[1];const i=local.findIndex(x=>x.id===id);if(i<0)local.push(o);else local[i]=o;store(local)}})};
+orders=local.map(norm);ready=true;
+$('#sync').innerHTML='Demo · saved in this browser · <button id="reset" style="background:none;border:0;color:#fff;text-decoration:underline;cursor:pointer;font-size:13px;padding:0">reset sample data</button>';
+$('#reset').onclick=()=>{local=seedNow();store(local);orders=local.map(norm);closeO();render();toast('Sample orders restored')};
+addEventListener('storage',e=>{if(e.key===KEY){local=load();orders=local.map(norm);render()}});
+render();
+}
+</script>
+</body>
+</html>
